@@ -1,0 +1,8 @@
+/assets/
+/out/
+/renders/
+/pylib/
+/first-tracks-*.zip
+/first-tracks-*.zip.part
+__pycache__/
+*.pyc
