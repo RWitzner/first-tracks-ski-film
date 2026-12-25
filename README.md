@@ -44,27 +44,50 @@ distance. [The compositor](src/film/comp.py) does the rest in Python. It puts ha
 valley and snow in the air, then sends the light through a small action camera with its own
 lens, exposure, sharpening and grain.
 
-**The skier** is a body of 90 kg that gravity pulls and snow slows down. A plan says when to
-change edge, and [the physics](src/film/ride.py) decides the rest: 172 metres of descent,
-57 km/h, 1.1 seconds in the air off the cornice. Head, arms, poles and skis follow at 240 steps a
-second.
+<table>
+<tr>
+<td width="50%" valign="top">
+<img src="docs/gallery/track.webp" width="100%" alt="The deep track he leaves between the trees">
 
-**The snow in the air** is thrown by the force of each turn. [The simulation](src/spray/sim.py)
-moves it through a box of turbulent air, and more than 350,000 parcels of mist, grains and lumps
-can end up in one picture.
+**The run** is physics. Gravity pulls 90 kg of skier downhill, and snow and air slow them. A plan says when to change edge; [the simulation](src/film/ride.py) decides the rest: 172 metres of descent, 57 km/h and 1.1 seconds in the air off the cornice.
 
-**The mountains** begin as an uplifted block. [Rivers and glaciers](src/vista/terrain.py)
-carve it, then snow settles, avalanches clear their paths and forest grows up to the
-tree line.
+</td>
+<td width="50%" valign="top">
+<img src="docs/gallery/snow.webp" width="100%" alt="Lumps and dust hanging in the air after the last turn">
 
-**The trees** grow bough by bough and are [snowed on](src/trees/snowfall.py) afterwards. The
-near forest holds 20,473 of them.
+**The snow in the air** is thrown by the force of each turn and carried by [turbulent air](src/spray/air.py). More than 350,000 parcels of mist, grains and lumps can end up in one picture.
 
-**The jacket** is cloth. [The sleeves](src/gear/cloth.py) are simulated over the moving arms
-for all 1,200 pictures.
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+<img src="docs/gallery/mountains.webp" width="100%" alt="The main range above the frozen valley">
 
-**The sound** has no samples. [The synthesiser](src/audio/synth.py) turns speed, edge pressure
-and the distance to every tree into six stems, heard from under a helmet.
+**The mountains** begin as an uplifted block. [Rivers and glaciers](src/vista/terrain.py) carve it, snow settles, avalanches clear their paths and forest grows up to the tree line.
+
+</td>
+<td width="50%" valign="top">
+<img src="docs/gallery/forest.webp" width="100%" alt="A fir with fresh snow on every bough">
+
+**The trees** grow bough by bough and are [snowed on](src/trees/snowfall.py) afterwards. The forest around the run holds 20,473 of them.
+
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+<img src="docs/gallery/jacket.webp" width="100%" alt="An orange sleeve, a glove and a pole over untouched snow">
+
+**The jacket** is [simulated cloth](src/gear/cloth.py). Wind presses on the sleeves, and they fold over the moving arms through all 1,200 pictures.
+
+</td>
+<td width="50%" valign="top">
+<img src="docs/gallery/sound.webp" width="100%" alt="The soundtrack as a picture: every turn glows, the two landings, the slash and the breathing are marked">
+
+**The sound** has no samples. [The synthesiser](src/audio/synth.py) turns speed, edge pressure and the distance to every tree into what you hear under a helmet.
+
+</td>
+</tr>
+</table>
 
 ## Render it yourself
 
@@ -118,9 +141,10 @@ baking at all.
 <details>
 <summary><strong>What the code does and does not reproduce</strong></summary>
 
-- `sound`, `bake run` and `bake track` give the film's own data back, down to rounding.
-- `still` gives the film's picture, apart from the folds in the sleeves. The first seven and the last
-  eight seconds were rendered with an earlier simulation of the cloth.
+- `sound` and `bake` with `run`, `track`, `sun` and `mountains` give the film's own data back.
+  `sleeves` and `trousers` give the same clothes with other folds.
+- `still` gives the film's picture. In the first seven and the last eight seconds the gloves and the
+  folds in the sleeves differ slightly, because the film uses an earlier bake of them there.
 - The film adds small knocks to the camera after rendering
   ([`tools/jolt.py`](tools/jolt.py)). `film` does that too, `still` does not.
 - The forest, the rocks and the trees were built in several passes over many days, with
