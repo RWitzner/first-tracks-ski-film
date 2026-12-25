@@ -109,7 +109,7 @@ The soundtrack needs no graphics card, and the whole film needs patience and
 [ffmpeg](https://ffmpeg.org/):
 
 ```sh
-python first_tracks.py sound        # out/audio.wav, a minute or two
+python first_tracks.py sound        # out/audio.wav, a few minutes
 python first_tracks.py film         # every picture, then out/first-tracks.mp4
 ```
 
@@ -120,7 +120,8 @@ or share it between machines with `--frames 0-599`. For a quick look, use
 <details>
 <summary><strong>Change the run, the snow or the mountains</strong></summary>
 
-The scene pack saves you hours of simulation. Each part can be made again from its code:
+The scene pack saves you the simulations. Each part below can be made again from its code, and
+all of them together take about 40 minutes on the GB10:
 
 | Command | Makes | Start reading |
 | --- | --- | --- |
@@ -142,16 +143,18 @@ baking at all.
 <summary><strong>What the code does and does not reproduce</strong></summary>
 
 - `sound` and `bake` with `run`, `track`, `sun` and `mountains` give the film's own data back.
-  `sleeves` and `trousers` give the same clothes with other folds.
+  `sleeves` and `trousers` give the same clothes with other folds. `snow` gives the same bursts
+  with nearly the same number of parcels, but not each parcel in the same place.
 - `still` gives the film's picture. In the first seven and the last eight seconds the gloves and the
   folds in the sleeves differ slightly, because the film uses an earlier bake of them there.
 - The film adds small knocks to the camera after rendering
   ([`tools/jolt.py`](tools/jolt.py)). `film` does that too, `still` does not.
-- The forest, the rocks and the trees were built in several passes over many days, with
-  later passes correcting earlier ones. Their code is all here, in `src/trees`, `src/rocks` and
+- The forest, the rocks and the trees were built in several passes, with later
+  passes correcting earlier ones. Their code is all here, in `src/trees`, `src/rocks` and
   `tools`, but no single command replays that history. Use the scene pack for them.
-- Tested on Linux with an NVIDIA GB10, from a clean copy of this repository. macOS and
-  graphics cards from AMD, Intel and Apple are untested.
+- Tested from a clean copy of this repository: everything on Linux with an NVIDIA GB10, and
+  `setup`, `scene` and `sound` on Windows. Rendering on Windows, macOS and graphics cards from
+  AMD, Intel and Apple are untested.
 
 </details>
 
