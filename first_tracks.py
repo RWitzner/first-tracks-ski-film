@@ -16,6 +16,8 @@ import os
 import shutil
 import subprocess
 import sys
+import time
+import urllib.error
 import urllib.request
 import zipfile
 
@@ -71,17 +73,39 @@ def setup(_):
     print("ready:", LIB)
 
 
+def fetch(name, p):
+    """A dropped connection goes on where it stopped, also when the command is started again."""
+    part = p + ".part"
+    for wait in (2, 5, 15, 30, 60, None):
+        n = os.path.getsize(part) if os.path.exists(part) else 0
+        try:
+            with urllib.request.urlopen(urllib.request.Request(RELEASE + name, headers={"Range": "bytes=%d-" % n} if n else {}), timeout=60) as r:
+                if r.status != 206:
+                    n = 0
+                size = n + int(r.headers["Content-Length"])
+                with open(part, "ab" if n else "wb") as f:
+                    while chunk := r.read(1 << 20):
+                        f.write(chunk); n += len(chunk)
+                        print("\r%s  %.0f of %.0f MB" % (name, n / 1e6, size / 1e6), end="", flush=True)
+            if n >= size:
+                print(); return os.replace(part, p)
+        except urllib.error.HTTPError as e:
+            if e.code == 416:                                       # nothing is missing any more
+                return os.replace(part, p)
+            print("\n%s: %s" % (name, e))
+        except OSError as e:
+            print("\n%s: %s" % (name, e))
+        if wait is None:
+            sys.exit("The download stopped. Start the command again to go on from there.")
+        time.sleep(wait)
+
+
 def scene(o):
     os.makedirs(os.path.join(ROOT, "assets"), exist_ok=True)
     for name, want in PACKS.items():
         p = os.path.join(o.packs or ROOT, name)
         if not os.path.exists(p):
-            with urllib.request.urlopen(RELEASE + name) as r, open(p + ".part", "wb") as f:
-                size, n = int(r.headers.get("Content-Length") or 0), 0
-                while chunk := r.read(1 << 22):
-                    f.write(chunk); n += len(chunk)
-                    print("\r%s  %.0f of %.0f MB" % (name, n / 1e6, size / 1e6), end="", flush=True)
-            print(); os.replace(p + ".part", p)
+            fetch(name, p)
         h = hashlib.sha256()
         with open(p, "rb") as f:
             while chunk := f.read(1 << 22):
