@@ -95,7 +95,7 @@ You need [Blender 5.3](https://www.blender.org/download/), Python 3.9 or newer a
 free disk space. A graphics card that Cycles supports makes it bearable.
 
 ```sh
-git clone https://github.com/RWitzner/first-tracks-ski-film.git
+git clone --depth 1 https://github.com/RWitzner/first-tracks-ski-film.git
 cd first-tracks-ski-film
 python first_tracks.py setup        # numba, scipy and OpenCV for Blender's own Python
 python first_tracks.py scene        # the baked scene, a 2.9 GB download
