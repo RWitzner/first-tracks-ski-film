@@ -4,5 +4,6 @@
 /pylib/
 /first-tracks-*.zip
 /first-tracks-*.zip.part
+/first-tracks-*.zip.pieces
 __pycache__/
 *.pyc

@@ -10,14 +10,16 @@
 
 Needs Python 3.9 or newer, Blender 5.3 and, for the finished film, ffmpeg. Set BLENDER if Blender is not found by itself."""
 import argparse
+import concurrent.futures
 import glob
 import hashlib
+import http.client
 import os
 import shutil
 import subprocess
 import sys
+import threading
 import time
-import urllib.error
 import urllib.request
 import zipfile
 
@@ -73,31 +75,53 @@ def setup(_):
     print("ready:", LIB)
 
 
-def fetch(name, p):
-    """A dropped connection goes on where it stopped, also when the command is started again."""
-    part = p + ".part"
-    for wait in (2, 5, 15, 30, 60, None):
-        n = os.path.getsize(part) if os.path.exists(part) else 0
+def fetch(name, p, block=16 << 20, at_once=8):
+    """Eight pieces at a time, because one connection is slow. What is fetched is kept if the command stops."""
+    part, seen = p + ".part", p + ".pieces"
+    with urllib.request.urlopen(urllib.request.Request(RELEASE + name, method="HEAD"), timeout=60) as r:
+        size = int(r.headers["Content-Length"])
+    done = set()
+    if os.path.exists(part) and os.path.exists(seen) and os.path.getsize(part) == size:
+        done = set(map(int, open(seen).read().split()))
+    else:
+        with open(part, "wb") as f:
+            f.truncate(size)
+        open(seen, "w").close()
+    lock = threading.Lock()
+
+    def piece(k):
+        a, b = k * block, min(size, (k + 1) * block)
+        for wait in (2, 5, 15, 30, 60, None):
+            try:
+                q = urllib.request.Request(RELEASE + name, headers={"Range": "bytes=%d-%d" % (a, b - 1)})
+                with urllib.request.urlopen(q, timeout=60) as r:
+                    data = r.read()
+                if r.status == 206 and len(data) == b - a:
+                    break
+            except (OSError, http.client.HTTPException):
+                pass
+            if wait is None:
+                raise OSError("no answer")
+            time.sleep(wait)
+        with lock:
+            with open(part, "r+b") as f:
+                f.seek(a); f.write(data)
+            with open(seen, "a") as f:
+                f.write("%d\n" % k)
+            done.add(k)
+            print("\r%s  %.0f of %.0f MB" % (name, min(size, len(done) * block) / 1e6, size / 1e6), end="", flush=True)
+
+    with concurrent.futures.ThreadPoolExecutor(at_once) as pool:
+        jobs = [pool.submit(piece, k) for k in range((size + block - 1) // block) if k not in done]
         try:
-            with urllib.request.urlopen(urllib.request.Request(RELEASE + name, headers={"Range": "bytes=%d-" % n} if n else {}), timeout=60) as r:
-                if r.status != 206:
-                    n = 0
-                size = n + int(r.headers["Content-Length"])
-                with open(part, "ab" if n else "wb") as f:
-                    while chunk := r.read(1 << 20):
-                        f.write(chunk); n += len(chunk)
-                        print("\r%s  %.0f of %.0f MB" % (name, n / 1e6, size / 1e6), end="", flush=True)
-            if n >= size:
-                print(); return os.replace(part, p)
-        except urllib.error.HTTPError as e:
-            if e.code == 416:                                       # nothing is missing any more
-                return os.replace(part, p)
-            print("\n%s: %s" % (name, e))
-        except OSError as e:
-            print("\n%s: %s" % (name, e))
-        if wait is None:
-            sys.exit("The download stopped. Start the command again to go on from there.")
-        time.sleep(wait)
+            for x in concurrent.futures.as_completed(jobs):
+                x.result()
+        except (OSError, KeyboardInterrupt):
+            pool.shutdown(wait=False, cancel_futures=True)
+            sys.exit("\nThe download stopped. Start the command again to go on from there.")
+    print()
+    os.replace(part, p)
+    os.remove(seen)
 
 
 def scene(o):
